@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Phát Hiện Mệt Mỏi - Live Stream</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .alert-banner {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            animation: pulse 2s infinite;
+            text-align: center;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .alert-banner.show {
+            display: block;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .video-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .video-container h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        #videoStream {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 3px solid #ddd;
+        }
+        
+        #videoStream.danger {
+            border-color: #f5576c;
+            box-shadow: 0 0 20px rgba(245, 87, 108, 0.5);
+        }
+        
+        #videoStream.warning {
+            border-color: #ffa726;
+            box-shadow: 0 0 20px rgba(255, 167, 38, 0.5);
+        }
+        
+        #videoStream.success {
+            border-color: #66bb6a;
+            box-shadow: 0 0 20px rgba(102, 187, 106, 0.5);
+        }
+        
+        .status-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .status-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .status-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .status-card .value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .status-card.danger { border-left: 5px solid #f5576c; }
+        .status-card.danger .value { color: #f5576c; }
+        
+        .status-card.warning { border-left: 5px solid #ffa726; }
+        .status-card.warning .value { color: #ffa726; }
+        
+        .status-card.success { border-left: 5px solid #66bb6a; }
+        .status-card.success .value { color: #66bb6a; }
+        
+        .status-card.info { border-left: 5px solid #42a5f5; }
+        .status-card.info .value { color: #42a5f5; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h4 {
+            color: #666;
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn-danger {
+            background: #f5576c;
+        }
+        
+        .btn-danger:hover {
+            background: #e04055;
+        }
+        
+        .current-status {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .current-status h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        #statusText {
+            font-size: 1.5em;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        #statusText.danger {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        #statusText.warning {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        
+        #statusText.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏥 Hệ Thống Phát Hiện Mệt Mỏi - Live Monitor</h1>
+            <p>Giám sát sức khỏe thời gian thực</p>
+        </div>
+        
+        <!-- Alert Banner -->
+        <div class="alert-banner" id="alertBanner">
+            <h2>🚨 CẢNH BÁO MỆT MỎI!</h2>
+            <p id="alertMessage">Phát hiện dấu hiệu mệt mỏi nghiêm trọng</p>
+        </div>
+        
+        <!-- Main Grid: Video + Status -->
+        <div class="main-grid">
+            <!-- Video Stream -->
+            <div class="video-container">
+                <h2>📹 Camera Giám Sát</h2>
+                <img id="videoStream" src="/video_feed" alt="Video Stream" class="success">
+            </div>
+            
+            <!-- Status Panel -->
+            <div class="status-panel">
+                <div class="status-card danger">
+                    <h3>Fatigue Score</h3>
+                    <div class="value" id="fatigueScore">0%</div>
+                    <p>Điểm mệt mỏi</p>
+                </div>
+                
+                <div class="status-card warning">
+                    <h3>PERCLOS</h3>
+                    <div class="value" id="perclos">0%</div>
+                    <p>% Thời gian mắt nhắm</p>
+                </div>
+                
+                <div class="status-card info">
+                    <h3>EAR (Eye Ratio)</h3>
+                    <div class="value" id="earValue">0.000</div>
+                    <p>Chỉ số mở mắt</p>
+                </div>
+                
+                <div class="status-card success">
+                    <h3>Trạng Thái</h3>
+                    <div class="value" id="statusIcon">✓</div>
+                    <p id="statusTextSmall">Bình thường</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Current Status -->
+        <div class="current-status">
+            <h2>Trạng Thái Hiện Tại</h2>
+            <div id="statusText" class="success">Đang chờ dữ liệu...</div>
+        </div>
+        
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>MAR (Miệng)</h4>
+                <div class="stat-value" id="marValue">0.000</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Góc Đầu</h4>
+                <div class="stat-value" id="headPitch">0°</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Tần Suất Chớp Mắt</h4>
+                <div class="stat-value" id="blinkRate">0/phút</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Số Lần Ngáp</h4>
+                <div class="stat-value" id="yawnCount">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Đeo Kính</h4>
+                <div class="stat-value" id="hasGlasses">❌</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Đang Cười</h4>
+                <div class="stat-value" id="isSmiling">❌</div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn" onclick="refreshData()">🔄 Làm Mới</button>
+            <button class="btn btn-danger" onclick="resetCounters()">🗑️ Reset Bộ Đếm</button>
+            <button class="btn" onclick="toggleFullscreen()">📺 Toàn Màn Hình</button>
+        </div>
+    </div>
+    
+    <script>
+        // Update data từ API
+        function updateData() {
+            fetch('/api/realtime-status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update Fatigue Score
+                    const fatiguePercent = (data.fatigue_score * 100).toFixed(0);
+                    document.getElementById('fatigueScore').textContent = fatiguePercent + '%';
+                    
+                    // Update PERCLOS
+                    const perclosPercent = (data.perclos * 100).toFixed(0);
+                    document.getElementById('perclos').textContent = perclosPercent + '%';
+                    
+                    // Update EAR
+                    document.getElementById('earValue').textContent = data.ear.toFixed(3);
+                    
+                    // Update MAR
+                    document.getElementById('marValue').textContent = data.mar.toFixed(3);
+                    
+                    // Update Head Pitch
+                    document.getElementById('headPitch').textContent = data.head_pitch.toFixed(1) + '°';
+                    
+                    // Update Blink Rate
+                    document.getElementById('blinkRate').textContent = data.blink_rate.toFixed(1) + '/phút';
+                    
+                    // Update Yawn Count
+                    document.getElementById('yawnCount').textContent = data.yawn_count;
+                    
+                    // Update Glasses
+                    document.getElementById('hasGlasses').textContent = data.has_glasses ? '✅' : '❌';
+                    
+                    // Update Smiling
+                    document.getElementById('isSmiling').textContent = data.is_smiling ? '😊' : '❌';
+                    
+                    // Update Status Text
+                    const statusText = document.getElementById('statusText');
+                    const statusIcon = document.getElementById('statusIcon');
+                    const statusTextSmall = document.getElementById('statusTextSmall');
+                    const videoStream = document.getElementById('videoStream');
+                    const alertBanner = document.getElementById('alertBanner');
+                    
+                    statusText.textContent = data.status || 'Đang xử lý...';
+                    
+                    // Update colors based on status
+                    const color = data.color || 'success';
+                    
+                    // Remove all classes
+                    statusText.classList.remove('success', 'warning', 'danger');
+                    videoStream.classList.remove('success', 'warning', 'danger');
+                    
+                    // Add current class
+                    statusText.classList.add(color);
+                    videoStream.classList.add(color);
+                    
+                    if (color === 'danger') {
+                        statusIcon.textContent = '⚠️';
+                        statusTextSmall.textContent = 'Nguy hiểm!';
+                        alertBanner.classList.add('show');
+                        document.getElementById('alertMessage').textContent = 
+                            `Fatigue Score: ${fatiguePercent}% - ${data.status}`;
+                    } else if (color === 'warning') {
+                        statusIcon.textContent = '⚠';
+                        statusTextSmall.textContent = 'Cảnh báo';
+                        alertBanner.classList.remove('show');
+                    } else {
+                        statusIcon.textContent = '✓';
+                        statusTextSmall.textContent = 'Bình thường';
+                        alertBanner.classList.remove('show');
+                    }
+                    
+                    // Update timestamp
+                    document.getElementById('lastUpdate').textContent = 
+                        'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                });
+        }
+        
+        function refreshData() {
+            updateData();
+            console.log('Data refreshed');
+        }
+        
+        function resetCounters() {
+            if (confirm('Bạn có chắc muốn reset bộ đếm (ngáp, chớp mắt)?')) {
+                fetch('/api/reset', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message);
+                    updateData();
+                })
+                .catch(error => {
+                    console.error('Error resetting:', error);
+                });
+            }
+        }
+        
+        function toggleFullscreen() {
+            const videoStream = document.getElementById('videoStream');
+            if (!document.fullscreenElement) {
+                videoStream.requestFullscreen().catch(err => {
+                    alert('Không thể chuyển sang chế độ toàn màn hình');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+        
+        // Auto update every 500ms
+        setInterval(updateData, 500);
+        
+        // Initial load
+        window.onload = function() {
+            updateData();
+            console.log('Dashboard initialized with live video stream');
+            
+            // Add last update indicator
+            const controls = document.querySelector('.controls');
+            const updateIndicator = document.createElement('p');
+            updateIndicator.id = 'lastUpdate';
+            updateIndicator.style.marginTop = '10px';
+            updateIndicator.style.color = '#666';
+            updateIndicator.textContent = 'Đang kết nối...';
+            controls.appendChild(updateIndicator);
+        };
+    </script>
+</body>
+</html>
